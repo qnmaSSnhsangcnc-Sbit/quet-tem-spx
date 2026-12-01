@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151311">
+<title>Quét tem SPX – Cộng tiền</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#c9a675;--paper:#fffdf8;--ink:#151311;--soft:#5d564d;--line:#1513114d;--red:#c0182b;--ok:#18794e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.top small{display:block;font-size:12px;opacity:.75}
+.sum{font:700 clamp(40px,12vw,64px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum span{font-size:.4em;margin-left:4px}
+.cnt{text-align:right;font:700 28px/1 "Barlow Condensed",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.cam{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.guide{position:absolute;inset:8% 6%;border:3px solid #ffffffb0;border-radius:10px;pointer-events:none;transition:border-color .15s}
+.guide.ok{border-color:#3ddc84}.guide.dup{border-color:#ffb020}
+.chip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-size:15px;max-width:92%;text-align:center}
+.flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(44px,14vw,72px)/1 "Barlow Condensed",sans-serif;color:#fff;background:#18794ecc;opacity:0;transition:opacity .25s;pointer-events:none}
+.flash.on{opacity:1}
+.start{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#fff}
+.tools{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+button{font:600 16px/1 "Be Vietnam Pro",sans-serif;min-height:48px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+.big{background:#fff;color:var(--ink);font-size:18px;min-height:56px;padding:0 26px;border:0}
+.round{min-height:44px;padding:0 12px;background:#000a;color:#fff;border:1px solid #fff6;font-size:14px}
+.round[aria-pressed=true]{background:#ffd23f;color:#000}
+button:focus-visible,input:focus-visible{outline:3px solid #ffbf3c;outline-offset:2px}
+.row{background:var(--paper);border-radius:5px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-top:8px;box-shadow:0 1px 0 #0002}
+.row.bad{box-shadow:inset 4px 0 0 var(--red)}
+.code{flex:1;font:700 18px/1.2 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.code small{display:block;font:400 12px "Be Vietnam Pro",sans-serif;color:var(--soft)}
+.row input{width:8.5ch;font:700 21px "Barlow Condensed",sans-serif;text-align:right;border:1.5px solid var(--line);border-radius:4px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.x{width:44px;padding:0;border-color:var(--line);font-size:20px}
+h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:18px 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.bar button{flex:1 1 150px}
+.empty{border:1.5px dashed var(--ink);border-radius:6px;padding:18px;text-align:center;margin-top:8px;font-size:15px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.card{background:var(--paper);width:100%;max-width:520px;border-radius:12px 12px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.card h3{margin:0 0 4px;font:700 22px "Barlow Condensed",sans-serif}
+.card p{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.card input{width:100%;font:700 34px "Barlow Condensed",sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:6px;margin-bottom:12px;text-align:right}
+.card label{font-size:14px;display:block;margin-bottom:4px}
+.pri{background:var(--ink);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:6px;font-size:15px;display:none;gap:10px;align-items:center;z-index:10;max-width:92vw}
+.toast.on{display:flex}.toast button{min-height:36px;border:0}
+.note{font-size:13px;margin:16px 2px}
+</style>
+</head>
+<body>
+<header class="top">
+ <div><small>TỔNG TIỀN THU</small><div class="sum" id="sum">0<span>đ</span></div></div>
+ <div class="cnt"><span id="cnt">0</span><small>đơn</small></div>
+</header>
+<main class="wrap">
+ <div class="cam" id="cam">
+  <video id="v" playsinline muted></video>
+  <div class="guide" id="guide" hidden></div>
+  <div class="flash" id="flash"></div>
+  <div class="tools" id="tools" hidden><button class="round" id="torch" aria-pressed="false" hidden>Đèn</button><button class="round" id="pause">Tạm dừng</button></div>
+  <div class="chip" id="chip" hidden></div>
+  <div class="start" id="start"><div><p style="margin:0 0 14px">Đưa tem vào khung, giữ yên 1–2 giây.<br>App tự quét QR, đọc tiền và cộng.</p><button class="big" id="go">Bật camera</button><p id="err" style="margin:14px 0 0;font-size:14px"></p></div></div>
+ </div>
+ <h2>Danh sách đơn <button id="manual" style="min-height:40px;font-size:14px">+ Nhập tay</button></h2>
+ <div id="list"></div>
+ <div class="bar"><button id="copy">Sao chép (Excel)</button><button id="csv">Tải CSV</button><button id="clear">Xoá hết</button></div>
+ <p class="note">Mã QR trên tem chỉ chứa mã vận đơn; số tiền được đọc từ chữ "… VND" trong ô Tiền thu người nhận. App chỉ cộng khi đọc ra cùng một số 2 lần; đọc không chắc thì hỏi lại anh. Đơn đã quét không bị cộng lần hai. Dòng viền đỏ là đơn nhập tay hoặc chưa có số tiền. Dữ liệu lưu trên trình duyệt của máy này.</p>
+</main>
+
+<div class="sheet" id="sheet"><form class="card" id="form">
+ <h3 id="fTitle">Nhập số tiền</h3><p id="fSub"></p>
+ <div id="codeBox"><label for="fCode">Mã vận đơn (không bắt buộc)</label><input id="fCode" style="font-size:20px;text-align:left" autocomplete="off"></div>
+ <label for="fAmt">Tiền thu người nhận (VND)</label>
+ <input id="fAmt" inputmode="numeric" autocomplete="off" placeholder="0">
+ <div class="bar" style="margin:0"><button type="submit" class="pri">Cộng vào</button><button type="button" id="fSkip">Bỏ qua</button></div>
+</form></div>
+<div class="sheet" id="sure"><div class="card"><h3>Xoá toàn bộ danh sách?</h3><p>Tổng tiền sẽ về 0.</p><div class="bar" style="margin:0"><button id="yes" style="background:var(--red);color:#fff;border-color:var(--red)">Xoá hết</button><button id="no">Huỷ</button></div></div></div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tBtn" hidden>Hoàn tác</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+// Shared core: illumination-normalise + threshold, and amount parsing.
+function prep(px,w,h){ // px: RGBA Uint8ClampedArray, modified in place
+  const n=w*h,g=new Float32Array(n),I=new Float64Array((w+1)*(h+1));
+  for(let i=0;i<n;i++)g[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+  const r=20;
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+    for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+      const bg=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((y1-y0)*(x1-x0));
+      const v=g[y*w+x]/(bg+1)*255<185?0:255,k=(y*w+x)*4;px[k]=px[k+1]=px[k+2]=v;px[k+3]=255}}
+}
+function parseAmt(data){
+  const c=[];
+  for(const l of data.lines||[]){
+    const t=l.text.replace(/\s+/g,' ');
+    const re=/(\d{1,3}(?:[.,] ?\d{3})+|\d+)\s*V\s*[NM]\s*[DĐO0]/gi;let m;
+    while((m=re.exec(t))){const v=+m[1].replace(/\D/g,'');if(v<1e8)c.push({v,h:l.bbox.y1-l.bbox.y0})}
+  }
+  c.sort((a,b)=>b.h-a.h);return c.length?c[0].v:null;
+}
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n||0).toLocaleString('vi-VN');
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const KEY='spx-live-v1';
+let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+let stream=null,track=null,running=false,paused=false,reading=false,worker=null,ocrState='idle',ac=null,lastDel=null,formCb=null,dupT=0;
+const v=$('v'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+const fc=document.createElement('canvas'),fx=fc.getContext('2d',{willReadFrequently:true});
+const cc=document.createElement('canvas'),cx=cc.getContext('2d',{willReadFrequently:true});
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
+function render(){
+ const s=rows.reduce((a,r)=>a+(+r.amount||0),0);
+ $('sum').innerHTML='';$('sum').append(fmt(s));const u=document.createElement('span');u.textContent='đ';$('sum').append(u);
+ $('cnt').textContent=rows.length;
+ const L=$('list');L.textContent='';
+ if(!rows.length){const d=document.createElement('div');d.className='empty';d.textContent='Chưa có đơn. Bật camera và đưa tem vào khung.';L.append(d);return}
+ rows.forEach((r,i)=>{
+  const d=document.createElement('div');d.className='row'+(r.manual||r.amount==null?' bad':'');
+  const c=document.createElement('div');c.className='code';c.textContent=r.code||'(không mã)';
+  const sm=document.createElement('small');sm.textContent=(r.manual?'Nhập tay · ':'')+new Date(r.t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});c.append(sm);
+  const inp=document.createElement('input');inp.inputMode='numeric';inp.value=r.amount==null?'':fmt(r.amount);inp.setAttribute('aria-label','Số tiền '+(r.code||''));
+  inp.onchange=()=>{const x=inp.value.replace(/\D/g,'');r.amount=x===''?null:+x;save();render()};
+  const b=document.createElement('button');b.className='x';b.textContent='×';b.setAttribute('aria-label','Xoá');
+  b.onclick=()=>{lastDel={r,i};rows.splice(i,1);save();render();toast('Đã xoá '+(r.code||'đơn'),true)};
+  d.append(c,inp,b);L.append(d);
+ });
+}
+function toast(m,undo){$('tMsg').textContent=m;$('tBtn').hidden=!undo;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:3000)}
+function chip(m){$('chip').hidden=!m;$('chip').textContent=m||''}
+function beep(f=1200,d=.12){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');setTimeout(()=>f.classList.remove('on'),900)}
+
+function addRow(code,amount,manual){
+ rows.unshift({code,amount,manual:!!manual,t:Date.now()});save();render();
+ beep();navigator.vibrate&&navigator.vibrate(80);flash('+'+fmt(amount)+' đ');
+}
+
+async function initOCR(){
+ if(worker||ocrState==='loading')return;
+ if(!window.Tesseract){ocrState='off';return}
+ ocrState='loading';
+ try{
+  worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status&&/load|init/i.test(m.status))chip('Đang tải bộ đọc chữ… '+Math.round((m.progress||0)*100)+'%')}});
+  await worker.setParameters({tessedit_pageseg_mode:'6'});
+  ocrState='ready';if(!reading)chip('Sẵn sàng — đưa tem vào khung');
+ }catch(e){ocrState='off';worker=null;chip('Không tải được bộ đọc chữ — sẽ hỏi số tiền sau khi quét QR')}
+}
+
+function grab(){ // freezes one frame into fc; returns QR corners in that frame, or null
+ const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
+ if(fc.width!==vw||fc.height!==vh){fc.width=vw;fc.height=vh}
+ fx.drawImage(v,0,0,vw,vh);
+ const s=Math.min(1,960/Math.max(vw,vh)),w=Math.round(vw*s),h=Math.round(vh*s);
+ sc.width=w;sc.height=h;sx.drawImage(fc,0,0,w,h);
+ const r=jsQR(sx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+ if(!r||!r.data)return null;
+ const k=1/s,p=o=>({x:o.x*k,y:o.y*k}),L=r.location;
+ return {code:r.data.trim(),TL:p(L.topLeftCorner),TR:p(L.topRightCorner),BL:p(L.bottomLeftCorner)};
+}
+// [u0,u1,v0,v1,px per QR side,preprocess] — region in QR-side units, relative to QR top-left
+const REG=[[-3.4,0.1,1.7,4.7,150,1],[-3.4,0.1,1.7,4.7,220,1],[-3.4,0.1,1.7,4.7,220,0],[-3.4,0.1,1.7,4.7,150,0],[-5,1.2,0.6,6.4,110,1],[-5,1.2,0.6,6.4,160,0]];
+async function ocrOnce(q,reg){
+ const [U0,U1,V0,V1,K,PP]=reg,W=Math.round((U1-U0)*K),H=Math.round((V1-V0)*K);
+ const ex={x:q.TR.x-q.TL.x,y:q.TR.y-q.TL.y},ey={x:q.BL.x-q.TL.x,y:q.BL.y-q.TL.y};
+ const m00=ex.x/K,m01=ey.x/K,m10=ex.y/K,m11=ey.y/K,det=m00*m11-m01*m10;if(Math.abs(det)<1e-6)return null;
+ const bx=q.TL.x+U0*ex.x+V0*ey.x,by=q.TL.y+U0*ex.y+V0*ey.y;
+ const i00=m11/det,i01=-m01/det,i10=-m10/det,i11=m00/det;
+ cc.width=W;cc.height=H;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+ cx.setTransform(i00,i10,i01,i11,-(i00*bx+i01*by),-(i10*bx+i11*by));cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(fc,0,0);
+ cx.setTransform(1,0,0,1,0,0);if(PP){const id=cx.getImageData(0,0,W,H);prep(id.data,W,H);cx.putImageData(id,0,0)}
+ const {data}=await worker.recognize(cc);return parseAmt(data);
+}
+async function readAmount(first){
+ let q=first,reads=[],lost=0;
+ for(let a=0;a<REG.length&&running&&!paused;a++){
+  if(a>0){q=grab();if(!q||norm(q.code)!==norm(first.code)){if(++lost>8)break;a--;await sleep(150);continue}}
+  chip(`Đang đọc số tiền… (lần ${a+1})`);
+  let val=null;try{val=await ocrOnce(q,REG[a])}catch(e){}
+  if(window.DEBUG)console.log('ocr',a,q.code,fc.width+'x'+fc.height,val);
+  if(val!=null){if(reads.includes(val))return {val,sure:true};reads.push(val)}
+ }
+ return {val:reads.length?reads[reads.length-1]:null,sure:false};
+}
+function ask(code,val,sub){
+ return new Promise(res=>{
+  $('fTitle').textContent=code?code:'Nhập đơn tay';$('fSub').textContent=sub||'';
+  $('codeBox').hidden=!!code;$('fCode').value='';$('fAmt').value=val==null?'':fmt(val);
+  $('sheet').classList.add('on');setTimeout(()=>$('fAmt').focus(),50);formCb=res;
+ });
+}
+$('form').onsubmit=e=>{e.preventDefault();const x=$('fAmt').value.replace(/\D/g,'');if(x===''){$('fAmt').focus();return}
+ $('sheet').classList.remove('on');formCb&&formCb({amount:+x,code:$('fCode').value.trim()});formCb=null};
+$('fSkip').onclick=()=>{$('sheet').classList.remove('on');formCb&&formCb(null);formCb=null};
+
+async function onCode(q){
+ const g=$('guide');
+ if(rows.some(r=>norm(r.code)===norm(q.code))){
+  g.className='guide dup';chip('Đơn '+q.code+' đã cộng rồi — bỏ qua');
+  if(Date.now()-dupT>2500){beep(500,.15);dupT=Date.now()}return;
+ }
+ reading=true;g.className='guide ok';beep(1600,.05);
+ while(ocrState==='loading'&&running){chip('Đang tải bộ đọc chữ (chỉ lần đầu)…');await sleep(300)}
+ let res={val:null,sure:false};
+ if(ocrState==='ready')res=await readAmount(q);
+ if(res.sure)addRow(q.code,res.val);
+ else{
+  const sub=ocrState!=='ready'?'Nhập số ở ô "Tiền thu Người nhận".':res.val!=null?'Đọc được 1 lần, chưa chắc — kiểm tra số trên tem rồi bấm Cộng.':'Không đọc rõ số tiền — nhập số trên tem.';
+  const a=await ask(q.code,res.val,sub);
+  if(a)addRow(q.code,a.amount,res.val==null||a.amount!==res.val);
+  await sleep(600);
+ }
+ g.className='guide';chip(running?'Đưa tem tiếp theo vào khung':'');reading=false;
+}
+async function loop(){
+ while(running){
+  if(!paused&&!reading&&v.readyState>=2){const q=grab();if(q)await onCode(q);else{ $('guide').className='guide'}}
+  await sleep(130);
+ }
+}
+
+$('go').onclick=async()=>{
+ $('err').textContent='';
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ if(!window.isSecureContext){$('err').textContent='Trang phải mở qua địa chỉ https:// thì mới bật được camera.';return}
+ if(!window.jsQR){$('err').textContent='Không tải được thư viện quét QR — kiểm tra mạng rồi tải lại trang.';return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+ }catch(e){$('err').textContent='Không mở được camera: '+(e.name==='NotAllowedError'?'anh chưa cho phép truy cập camera.':e.message);return}
+ v.srcObject=stream;await v.play().catch(()=>{});track=stream.getVideoTracks()[0];
+ try{const c=track.getCapabilities?track.getCapabilities():{};if(c.torch)$('torch').hidden=false;
+  if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
+ $('start').hidden=true;$('guide').hidden=false;$('tools').hidden=false;running=true;paused=false;
+ chip('Đưa tem vào khung');initOCR();loop();
+};
+$('torch').onclick=async()=>{const on=$('torch').getAttribute('aria-pressed')!=='true';try{await track.applyConstraints({advanced:[{torch:on}]});$('torch').setAttribute('aria-pressed',on)}catch(e){toast('Máy không cho bật đèn')}};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Tiếp tục':'Tạm dừng';chip(paused?'Đã tạm dừng':'Đưa tem vào khung');if(paused)v.pause();else v.play()};
+$('manual').onclick=async()=>{const was=paused;paused=true;const a=await ask('',null,'Dùng khi tem không có QR hoặc QR bị rách.');paused=was;
+ if(a){if(a.code&&rows.some(r=>norm(r.code)===norm(a.code))){toast('Mã này đã có trong danh sách');return}addRow(a.code,a.amount,true)}};
+$('tBtn').onclick=()=>{if(lastDel){rows.splice(lastDel.i,0,lastDel.r);lastDel=null;save();render()}$('toast').classList.remove('on')};
+$('clear').onclick=()=>{if(rows.length)$('sure').classList.add('on')};
+$('no').onclick=()=>$('sure').classList.remove('on');
+$('yes').onclick=()=>{rows=[];save();render();$('sure').classList.remove('on')};
+function table(sep){const s=rows.reduce((a,r)=>a+(+r.amount||0),0);
+ return [['STT','Mã vận đơn','Tiền thu (VND)','Giờ quét'].join(sep),...rows.slice().reverse().map((r,i)=>[i+1,r.code||'',r.amount??'',new Date(r.t).toLocaleString('vi-VN')].join(sep)),['','TỔNG',s,''].join(sep)].join('\n')}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(table('\t'));toast('Đã sao chép — dán vào Excel/Google Sheets')}catch(e){toast('Máy chặn sao chép')}};
+$('csv').onclick=()=>{const b=new Blob(['﻿'+table(',')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
+ a.download='don-spx-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)$('pause').click()});
+render();
+}
+</script>
+</body>
+</html>
